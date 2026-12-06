@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handbell Hero — 8-Note C6–C7 Note Highway</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+      overflow: hidden;
+      height: 100dvh;
+      margin: 0;
+    }
+    /* Custom subtle range input styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #1e293b;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 18px;
+      width: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .bell-pad {
+      transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), filter 0.06s ease;
+    }
+    .bell-pad:active, .bell-pad.ringing {
+      transform: translateY(3px) scale(0.96);
+      filter: brightness(1.35);
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden bg-slate-950 text-slate-100">
+
+  <!-- TOP HEADER & CONTROLS -->
+  <header class="flex-none bg-slate-900/90 border-b border-slate-800 px-3 py-2.5 sm:px-6 sm:py-3 z-20 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+      
+      <!-- Brand + Song Selector -->
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <div class="flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-rose-500 via-amber-400 to-emerald-500 shadow-lg shadow-rose-500/20 text-slate-950 font-black text-lg">
+          🔔
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-white">HANDBELL HIGHWAY</h1>
+            <span class="hidden md:inline-block text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-sky-400 border border-slate-700">C6 – C7 (8 Bells)</span>
+          </div>
+          <div class="mt-0.5">
+            <select id="songSelect" aria-label="Select Song" class="bg-slate-800 hover:bg-slate-750 text-slate-100 text-xs sm:text-sm font-semibold rounded-lg px-2.5 py-1 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+              <!-- Populated via JS -->
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Transport Controls (Play/Pause, Restart) -->
+      <div class="flex items-center gap-2">
+        <button id="playPauseBtn" class="flex items-center gap-1.5 px-4 py-2 sm:px-5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition cursor-pointer">
+          <svg id="playIcon" class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="pauseIcon" class="w-4 h-4 fill-current hidden" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          <span id="playPauseLabel">Play</span>
+        </button>
+
+        <button id="restartBtn" title="Restart Song" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-semibold text-xs sm:text-sm border border-slate-700 transition cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          <span class="hidden sm:inline">Restart</span>
+        </button>
+      </div>
+
+      <!-- Practice & Audio Toggles -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+        <!-- Harmony / Part Mode Toggle -->
+        <button id="harmonyToggleBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition cursor-pointer" title="Switch between Melody Only and Harmony (Multi-Bell Chords)">
+          <span id="harmonyDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="harmonyLabel">Mode: Melody</span>
+        </button>
+
+        <!-- Tempo Control -->
+        <div class="flex items-center gap-2 bg-slate-800/90 px-3 py-1.5 rounded-xl border border-slate-700/80">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tempo</span>
+          <input id="tempoSlider" type="range" min="50" max="125" step="5" value="100" class="w-20 sm:w-24" />
+          <span id="tempoDisplay" class="text-xs font-extrabold text-sky-400 w-16 text-right tabular-nums">100% (120)</span>
+        </div>
+
+        <!-- Bell Synth Toggle -->
+        <button id="synthToggleBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-semibold text-xs transition cursor-pointer" title="Toggle Auto-Play Bell Sound when notes hit">
+          <span id="synthDot" class="w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+          <span id="synthLabel">Bell Audio: ON</span>
+        </button>
+
+        <!-- Metronome Toggle -->
+        <button id="metroToggleBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition cursor-pointer" title="Toggle Beat Metronome Click">
+          <span id="metroDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span>Click</span>
+        </button>
+
+        <!-- Count-in Toggle -->
+        <button id="countInToggleBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold text-xs transition cursor-pointer" title="Toggle 4-Beat Count-In before song starts">
+          <span id="countInDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>4-Beat Count-In</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- LYRIC & PROGRESS BAR STRIP -->
+  <div class="flex-none bg-slate-900/60 border-b border-slate-800/80 px-4 py-2 z-10">
+    <div class="max-w-5xl mx-auto flex flex-col gap-1.5">
+      <div class="flex items-center justify-between text-xs">
+        <span id="sectionBadge" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-bold uppercase tracking-wider text-[10px]">Ready</span>
+        <div id="lyricLineDisplay" class="text-sm sm:text-base font-bold text-amber-200 tracking-wide truncate text-center flex-1 px-4">
+          Press Play or Spacebar to begin!
+        </div>
+        <span id="timeDisplay" class="text-slate-400 font-mono text-xs tabular-nums">0:00 / 0:00</span>
+      </div>
+      <!-- Interactive Seek / Progress Bar -->
+      <div id="progressBarContainer" class="w-full h-2 bg-slate-800 rounded-full overflow-hidden cursor-pointer relative group" title="Click anywhere to seek">
+        <div id="progressBarFill" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 w-0 transition-[width] duration-75"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN NOTE HIGHWAY STAGE -->
+  <main class="relative flex-1 w-full max-w-5xl mx-auto flex flex-col overflow-hidden px-2 sm:px-4">
+    <!-- Canvas Container -->
+    <div id="canvasWrapper" class="relative flex-1 w-full overflow-hidden">
+      <canvas id="highwayCanvas" class="block w-full h-full"></canvas>
+
+      <!-- Center Overlay for Count-In / Finished Banner -->
+      <div id="overlayBanner" class="pointer-events-none absolute inset-0 flex items-center justify-center z-10 hidden">
+        <div id="overlayCard" class="px-8 py-5 rounded-3xl bg-slate-900/90 border-2 border-slate-700/80 shadow-2xl backdrop-blur-md text-center transform transition-all">
+          <div id="overlayTitle" class="text-4xl sm:text-6xl font-black tracking-tight text-white drop-shadow">4</div>
+          <div id="overlaySubtitle" class="text-xs sm:text-sm font-bold uppercase tracking-widest text-sky-400 mt-1">Get Your Bells Ready!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTIVE 8-BELL STRIKE BAR AT BOTTOM -->
+    <div id="bellBar" class="flex-none grid grid-cols-8 gap-1.5 sm:gap-2.5 pb-3 pt-1.5 z-20">
+      <!-- 8 Bell Buttons populated via JS -->
+    </div>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. BELL CONFIGURATION (Chroma-Notes / Boomwhacker Standard Colors for C6-C7)
+     * ============================================================================
+     */
+    const BELLS = [
+      { index: 0, note: 'C6', label: 'C6', key: '1', freq: 1046.50, color: '#ef4444', light: '#fca5a5', dark: '#7f1d1d', glow: 'rgba(239, 68, 68, 0.75)' },   // Red
+      { index: 1, note: 'D6', label: 'D6', key: '2', freq: 1174.66, color: '#f97316', light: '#fdba74', dark: '#7c2d12', glow: 'rgba(249, 115, 22, 0.75)' },  // Orange
+      { index: 2, note: 'E6', label: 'E6', key: '3', freq: 1318.51, color: '#eab308', light: '#fde047', dark: '#713f12', glow: 'rgba(234, 179, 8, 0.75)' },   // Yellow
+      { index: 3, note: 'F6', label: 'F6', key: '4', freq: 1396.91, color: '#22c55e', light: '#86efac', dark: '#14532d', glow: 'rgba(34, 197, 94, 0.75)' },   // Green
+      { index: 4, note: 'G6', label: 'G6', key: '5', freq: 1567.98, color: '#06b6d4', light: '#67e8f9', dark: '#164e63', glow: 'rgba(6, 182, 212, 0.75)' },   // Teal / Cyan
+      { index: 5, note: 'A6', label: 'A6', key: '6', freq: 1760.00, color: '#3b82f6', light: '#93c5fd', dark: '#1e3a8a', glow: 'rgba(59, 130, 246, 0.75)' },  // Blue
+      { index: 6, note: 'B6', label: 'B6', key: '7', freq: 1975.53, color: '#a855f7', light: '#d8b4fe', dark: '#581c87', glow: 'rgba(168, 85, 247, 0.75)' }, // Purple
+      { index: 7, note: 'C7', label: 'C7', key: '8', freq: 2093.00, color: '#ffffff', light: '#ffffff', dark: '#cbd5e1', textDark: true, glow: 'rgba(255, 255, 255, 0.85)' } // Crisp White
+    ];
+
+    const NOTE_TO_INDEX = Object.fromEntries(BELLS.map(b => [b.note, b.index]));
+
+    /**
+     * ============================================================================
+     * 2. SONG LIBRARY (Strictly C6–C7 Diatonic Notes in C Major)
+     * ============================================================================
+     * Notes with `harmony: true` are only included when Harmony Mode is active,
+     * allowing simultaneous multi-bell chords and duets across the 8 bells.
+     */
+    const SONGS = [
+      {
+        id: 'rudolph',
+        title: 'Rudolph the Red-Nosed Reindeer',
+        bpm: 120,
+        beatsPerMeasure: 4,
+        notes: [
+          // --- VERSE 1 ---
+          // "Ru-dolph the red-nosed rein-deer" (G6 A6 G6 E6 C7 A6 G6)
+          { beat: 0.0,  dur: 0.5, note: 'G6', lyric: 'Ru-',   phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 0.0,  dur: 0.5, note: 'C6', harmony: true },
+          { beat: 0.5,  dur: 1.0, note: 'A6', lyric: 'dolph', phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 1.5,  dur: 0.5, note: 'G6', lyric: 'the',   phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 2.0,  dur: 1.0, note: 'E6', lyric: 'red-',  phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 2.0,  dur: 1.0, note: 'C6', harmony: true },
+          { beat: 3.0,  dur: 1.0, note: 'C7', lyric: 'nosed', phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 3.0,  dur: 1.0, note: 'E6', harmony: true },
+          { beat: 4.0,  dur: 1.0, note: 'A6', lyric: 'rein-', phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 4.0,  dur: 1.0, note: 'F6', harmony: true },
+          { beat: 5.0,  dur: 2.5, note: 'G6', lyric: 'deer',  phrase: 'Ru-dolph the red-nosed rein-deer', section: 'Verse 1' },
+          { beat: 5.0,  dur: 2.5, note: 'E6', harmony: true },
+          { beat: 5.0,  dur: 2.5, note: 'C6', harmony: true },
+
+          // "had a ve-ry shi-ny nose" (G6 A6 G6 A6 G6 C7 B6)
+          { beat: 8.0,  dur: 0.5, note: 'G6', lyric: 'had',   phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 8.5,  dur: 0.5, note: 'A6', lyric: 'a',     phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 9.0,  dur: 0.5, note: 'G6', lyric: 've-',   phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 9.5,  dur: 0.5, note: 'A6', lyric: 'ry',    phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 10.0, dur: 1.0, note: 'G6', lyric: 'shi-',  phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 10.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 11.0, dur: 1.0, note: 'C7', lyric: 'ny',    phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 11.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 12.0, dur: 3.0, note: 'B6', lyric: 'nose,', phrase: 'had a ve-ry shi-ny nose,', section: 'Verse 1' },
+          { beat: 12.0, dur: 3.0, note: 'G6', harmony: true },
+          { beat: 12.0, dur: 3.0, note: 'D6', harmony: true },
+
+          // "and if you e-ver saw it" (F6 G6 F6 D6 B6 A6 G6)
+          { beat: 16.0, dur: 0.5, note: 'F6', lyric: 'and',   phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 16.0, dur: 0.5, note: 'D6', harmony: true },
+          { beat: 16.5, dur: 1.0, note: 'G6', lyric: 'if',    phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 17.5, dur: 0.5, note: 'F6', lyric: 'you',   phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 18.0, dur: 1.0, note: 'D6', lyric: 'e-',    phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 19.0, dur: 1.0, note: 'B6', lyric: 'ver',   phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 19.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 20.0, dur: 1.0, note: 'A6', lyric: 'saw',   phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 20.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 21.0, dur: 2.5, note: 'G6', lyric: 'it,',   phrase: 'and if you e-ver saw it,', section: 'Verse 1' },
+          { beat: 21.0, dur: 2.5, note: 'D6', harmony: true },
+
+          // "you would e-ven say it glows!" (G6 A6 G6 A6 G6 A6 E6)
+          { beat: 24.0, dur: 0.5, note: 'G6', lyric: 'you',   phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 24.5, dur: 0.5, note: 'A6', lyric: 'would', phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 25.0, dur: 0.5, note: 'G6', lyric: 'e-',    phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 25.5, dur: 0.5, note: 'A6', lyric: 'ven',   phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 26.0, dur: 1.0, note: 'G6', lyric: 'say',   phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 26.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 27.0, dur: 1.0, note: 'A6', lyric: 'it',    phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 27.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 28.0, dur: 3.0, note: 'E6', lyric: 'glows!',phrase: 'you would e-ven say it glows!', section: 'Verse 1' },
+          { beat: 28.0, dur: 3.0, note: 'C6', harmony: true },
+          { beat: 28.0, dur: 3.0, note: 'G6', harmony: true },
+
+          // --- VERSE 2 ---
+          // "All of the o-ther rein-deer" (G6 A6 G6 E6 C7 A6 G6)
+          { beat: 32.0, dur: 0.5, note: 'G6', lyric: 'All',   phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 32.0, dur: 0.5, note: 'C6', harmony: true },
+          { beat: 32.5, dur: 1.0, note: 'A6', lyric: 'of',    phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 33.5, dur: 0.5, note: 'G6', lyric: 'the',   phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 34.0, dur: 1.0, note: 'E6', lyric: 'o-',    phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 34.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 35.0, dur: 1.0, note: 'C7', lyric: 'ther',  phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 35.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 36.0, dur: 1.0, note: 'A6', lyric: 'rein-', phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 36.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 37.0, dur: 2.5, note: 'G6', lyric: 'deer',  phrase: 'All of the o-ther rein-deer', section: 'Verse 2' },
+          { beat: 37.0, dur: 2.5, note: 'E6', harmony: true },
+          { beat: 37.0, dur: 2.5, note: 'C6', harmony: true },
+
+          // "used to laugh and call him names;" (G6 A6 G6 A6 G6 C7 B6)
+          { beat: 40.0, dur: 0.5, note: 'G6', lyric: 'used',  phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 40.5, dur: 0.5, note: 'A6', lyric: 'to',    phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 41.0, dur: 0.5, note: 'G6', lyric: 'laugh', phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 41.5, dur: 0.5, note: 'A6', lyric: 'and',   phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 42.0, dur: 1.0, note: 'G6', lyric: 'call',  phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 42.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 43.0, dur: 1.0, note: 'C7', lyric: 'him',   phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 43.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 44.0, dur: 3.0, note: 'B6', lyric: 'names;',phrase: 'used to laugh and call him names;', section: 'Verse 2' },
+          { beat: 44.0, dur: 3.0, note: 'G6', harmony: true },
+          { beat: 44.0, dur: 3.0, note: 'D6', harmony: true },
+
+          // "they ne-ver let poor Ru-dolph" (F6 G6 F6 D6 B6 A6 G6)
+          { beat: 48.0, dur: 0.5, note: 'F6', lyric: 'they',  phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 48.0, dur: 0.5, note: 'D6', harmony: true },
+          { beat: 48.5, dur: 1.0, note: 'G6', lyric: 'ne-',   phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 49.5, dur: 0.5, note: 'F6', lyric: 'ver',   phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 50.0, dur: 1.0, note: 'D6', lyric: 'let',   phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 51.0, dur: 1.0, note: 'B6', lyric: 'poor',  phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 51.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 52.0, dur: 1.0, note: 'A6', lyric: 'Ru-',   phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 52.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 53.0, dur: 2.5, note: 'G6', lyric: 'dolph', phrase: 'they ne-ver let poor Ru-dolph', section: 'Verse 2' },
+          { beat: 53.0, dur: 2.5, note: 'D6', harmony: true },
+
+          // "join in a-ny rein-deer games!" (G6 A6 G6 A6 G6 B6 C7)
+          { beat: 56.0, dur: 0.5, note: 'G6', lyric: 'join',  phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 56.5, dur: 0.5, note: 'A6', lyric: 'in',    phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 57.0, dur: 0.5, note: 'G6', lyric: 'a-',    phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 57.5, dur: 0.5, note: 'A6', lyric: 'ny',    phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 58.0, dur: 1.0, note: 'G6', lyric: 'rein-', phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 58.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 59.0, dur: 1.0, note: 'B6', lyric: 'deer',  phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 59.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 60.0, dur: 3.0, note: 'C7', lyric: 'games!',phrase: 'join in a-ny rein-deer games!', section: 'Verse 2' },
+          { beat: 60.0, dur: 3.0, note: 'G6', harmony: true },
+          { beat: 60.0, dur: 3.0, note: 'E6', harmony: true },
+          { beat: 60.0, dur: 3.0, note: 'C6', harmony: true },
+
+          // --- BRIDGE ---
+          // "Then one fog-gy Christ-mas Eve," (A6 A6 C7 A6 G6 E6 G6)
+          { beat: 64.0, dur: 1.0, note: 'A6', lyric: 'Then',  phrase: 'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 64.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 65.0, dur: 1.0, note: 'A6', lyric: 'one',   phrase: 'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 66.0, dur: 1.0, note: 'C7', lyric: 'fog-',  phrase: 'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 66.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 67.0, dur: 1.0, note: 'A6', lyric: 'gy',    phrase: 'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 68.0, dur: 1.0, note: 'G6', lyric: 'Christ-',phrase:'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 68.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 69.0, dur: 1.0, note: 'E6', lyric: 'mas',   phrase: 'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 69.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 70.0, dur: 1.5, note: 'G6', lyric: 'Eve,',  phrase: 'Then one fog-gy Christ-mas Eve,', section: 'Bridge' },
+          { beat: 70.0, dur: 1.5, note: 'E6', harmony: true },
+
+          // "San-ta came to say:" (F6 A6 G6 F6 E6)
+          { beat: 72.0, dur: 1.0, note: 'F6', lyric: 'San-',  phrase: 'San-ta came to say:', section: 'Bridge' },
+          { beat: 72.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 73.0, dur: 1.0, note: 'A6', lyric: 'ta',    phrase: 'San-ta came to say:', section: 'Bridge' },
+          { beat: 73.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 74.0, dur: 1.0, note: 'G6', lyric: 'came',  phrase: 'San-ta came to say:', section: 'Bridge' },
+          { beat: 74.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 75.0, dur: 1.0, note: 'F6', lyric: 'to',    phrase: 'San-ta came to say:', section: 'Bridge' },
+          { beat: 75.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 76.0, dur: 3.0, note: 'E6', lyric: 'say:',  phrase: 'San-ta came to say:', section: 'Bridge' },
+          { beat: 76.0, dur: 3.0, note: 'C6', harmony: true },
+
+          // "Ru-dolph with your nose so bright," (D6 E6 G6 A6 B6 B6 B6)
+          { beat: 80.0, dur: 1.0, note: 'D6', lyric: 'Ru-',   phrase: 'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 81.0, dur: 1.0, note: 'E6', lyric: 'dolph', phrase: 'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 82.0, dur: 1.0, note: 'G6', lyric: 'with',  phrase: 'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 82.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 83.0, dur: 1.0, note: 'A6', lyric: 'your',  phrase: 'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 83.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 84.0, dur: 1.0, note: 'B6', lyric: 'nose',  phrase: 'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 84.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 85.0, dur: 1.0, note: 'B6', lyric: 'so',    phrase: 'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 86.0, dur: 1.5, note: 'B6', lyric: 'bright,',phrase:'Ru-dolph with your nose so bright,', section: 'Bridge' },
+          { beat: 86.0, dur: 1.5, note: 'G6', harmony: true },
+
+          // "won't you guide my sleigh to-night?" (C7 C7 B6 A6 G6 F6 D6)
+          { beat: 88.0, dur: 1.0, note: 'C7', lyric: "won't", phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 88.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 89.0, dur: 1.0, note: 'C7', lyric: 'you',   phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 90.0, dur: 1.0, note: 'B6', lyric: 'guide', phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 90.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 91.0, dur: 1.0, note: 'A6', lyric: 'my',    phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 91.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 92.0, dur: 1.0, note: 'G6', lyric: 'sleigh',phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 92.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 93.0, dur: 1.0, note: 'F6', lyric: 'to-',   phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 93.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 94.0, dur: 1.5, note: 'D6', lyric: 'night?',phrase: "won't you guide my sleigh to-night?", section: 'Bridge' },
+          { beat: 94.0, dur: 1.5, note: 'G6', harmony: true },
+
+          // --- FINALE VERSE ---
+          // "Then how the rein-deer loved him" (G6 A6 G6 E6 C7 A6 G6)
+          { beat: 96.0, dur: 0.5, note: 'G6', lyric: 'Then',  phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 96.0, dur: 0.5, note: 'C6', harmony: true },
+          { beat: 96.5, dur: 1.0, note: 'A6', lyric: 'how',   phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 97.5, dur: 0.5, note: 'G6', lyric: 'the',   phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 98.0, dur: 1.0, note: 'E6', lyric: 'rein-', phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 98.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 99.0, dur: 1.0, note: 'C7', lyric: 'deer',  phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 99.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 100.0,dur: 1.0, note: 'A6', lyric: 'loved', phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 100.0,dur: 1.0, note: 'F6', harmony: true },
+          { beat: 101.0,dur: 2.5, note: 'G6', lyric: 'him',   phrase: 'Then how the rein-deer loved him', section: 'Finale' },
+          { beat: 101.0,dur: 2.5, note: 'E6', harmony: true },
+          { beat: 101.0,dur: 2.5, note: 'C6', harmony: true },
+
+          // "as they shou-ted out with glee:" (G6 A6 G6 A6 G6 C7 B6)
+          { beat: 104.0,dur: 0.5, note: 'G6', lyric: 'as',    phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 104.5,dur: 0.5, note: 'A6', lyric: 'they',  phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 105.0,dur: 0.5, note: 'G6', lyric: 'shou-', phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 105.5,dur: 0.5, note: 'A6', lyric: 'ted',   phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 106.0,dur: 1.0, note: 'G6', lyric: 'out',   phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 106.0,dur: 1.0, note: 'E6', harmony: true },
+          { beat: 107.0,dur: 1.0, note: 'C7', lyric: 'with',  phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 107.0,dur: 1.0, note: 'E6', harmony: true },
+          { beat: 108.0,dur: 3.0, note: 'B6', lyric: 'glee:', phrase: 'as they shou-ted out with glee:', section: 'Finale' },
+          { beat: 108.0,dur: 3.0, note: 'G6', harmony: true },
+          { beat: 108.0,dur: 3.0, note: 'D6', harmony: true },
+
+          // "Ru-dolph the red-nosed rein-deer," (F6 G6 F6 D6 B6 A6 G6)
+          { beat: 112.0,dur: 0.5, note: 'F6', lyric: 'Ru-',   phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 112.0,dur: 0.5, note: 'D6', harmony: true },
+          { beat: 112.5,dur: 1.0, note: 'G6', lyric: 'dolph', phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 113.5,dur: 0.5, note: 'F6', lyric: 'the',   phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 114.0,dur: 1.0, note: 'D6', lyric: 'red-',  phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 115.0,dur: 1.0, note: 'B6', lyric: 'nosed', phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 115.0,dur: 1.0, note: 'G6', harmony: true },
+          { beat: 116.0,dur: 1.0, note: 'A6', lyric: 'rein-', phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 116.0,dur: 1.0, note: 'F6', harmony: true },
+          { beat: 117.0,dur: 2.5, note: 'G6', lyric: 'deer,', phrase: 'Ru-dolph the red-nosed rein-deer,', section: 'Finale' },
+          { beat: 117.0,dur: 2.5, note: 'D6', harmony: true },
+
+          // "you'll go down in his-to-ry!" (G6 A6 G6 A6 G6 B6 C7)
+          { beat: 120.0,dur: 0.5, note: 'G6', lyric: "you'll",phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 120.5,dur: 0.5, note: 'A6', lyric: 'go',    phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 121.0,dur: 0.5, note: 'G6', lyric: 'down',  phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 121.5,dur: 0.5, note: 'A6', lyric: 'in',    phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 122.0,dur: 1.0, note: 'G6', lyric: 'his-',  phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 122.0,dur: 1.0, note: 'D6', harmony: true },
+          { beat: 123.0,dur: 1.0, note: 'B6', lyric: 'to-',   phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 123.0,dur: 1.0, note: 'G6', harmony: true },
+          { beat: 124.0,dur: 4.0, note: 'C7', lyric: 'ry!',   phrase: "you'll go down in his-to-ry!", section: 'Finale' },
+          { beat: 124.0,dur: 4.0, note: 'G6', harmony: true },
+          { beat: 124.0,dur: 4.0, note: 'E6', harmony: true },
+          { beat: 124.0,dur: 4.0, note: 'C6', harmony: true }
+        ]
+      },
+      {
+        id: 'drummer-boy',
+        title: 'The Little Drummer Boy',
+        bpm: 96,
+        beatsPerMeasure: 4,
+        notes: [
+          // --- DRUM INTRO ---
+          { beat: 0.0, dur: 1.0, note: 'C6', lyric: 'Rum',  phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 1.0, dur: 0.5, note: 'G6', lyric: 'pum',  phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 1.5, dur: 0.5, note: 'G6', lyric: 'pum',  phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 2.0, dur: 1.5, note: 'C6', lyric: 'pum,', phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 2.0, dur: 1.5, note: 'G6', harmony: true },
+
+          { beat: 4.0, dur: 1.0, note: 'C6', lyric: 'rum',  phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 5.0, dur: 0.5, note: 'G6', lyric: 'pum',  phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 5.5, dur: 0.5, note: 'G6', lyric: 'pum',  phrase: 'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 6.0, dur: 1.5, note: 'C6', lyric: 'pum...',phrase:'Rum pum pum pum, rum pum pum pum...', section: 'Drum Intro' },
+          { beat: 6.0, dur: 1.5, note: 'G6', harmony: true },
+
+          // --- VERSE 1 ---
+          // "Come they told me, pa rum pum pum pum" (C6 D6 E6 E6 E6 F6 E6 F6 E6)
+          { beat: 8.0,  dur: 1.0, note: 'C6', lyric: 'Come', phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 9.0,  dur: 1.0, note: 'D6', lyric: 'they', phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 10.0, dur: 1.0, note: 'E6', lyric: 'told', phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 10.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 11.0, dur: 1.5, note: 'E6', lyric: 'me,',  phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 11.0, dur: 1.5, note: 'G6', harmony: true },
+          { beat: 12.5, dur: 0.5, note: 'E6', lyric: 'pa',   phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 13.0, dur: 0.5, note: 'F6', lyric: 'rum',  phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 13.5, dur: 0.5, note: 'E6', lyric: 'pum',  phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 14.0, dur: 0.5, note: 'F6', lyric: 'pum',  phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 14.5, dur: 1.5, note: 'E6', lyric: 'pum',  phrase: 'Come they told me, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 14.5, dur: 1.5, note: 'C6', harmony: true },
+
+          // "A new-born King to see, pa rum pum pum pum"
+          { beat: 16.5, dur: 0.5, note: 'C6', lyric: 'A',    phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 17.0, dur: 0.5, note: 'C6', lyric: 'new-', phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 17.5, dur: 0.5, note: 'D6', lyric: 'born', phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 18.0, dur: 1.0, note: 'E6', lyric: 'King', phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 18.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 19.0, dur: 1.0, note: 'E6', lyric: 'to',   phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 20.0, dur: 1.0, note: 'E6', lyric: 'see,', phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 20.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 21.0, dur: 0.5, note: 'E6', lyric: 'pa',   phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 21.5, dur: 0.5, note: 'F6', lyric: 'rum',  phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 22.0, dur: 0.5, note: 'E6', lyric: 'pum',  phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 22.5, dur: 0.5, note: 'F6', lyric: 'pum',  phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 23.0, dur: 1.5, note: 'E6', lyric: 'pum',  phrase: 'A new-born King to see, pa rum pum pum pum', section: 'Verse 1' },
+          { beat: 23.0, dur: 1.5, note: 'C6', harmony: true },
+
+          // --- VERSE 2 (SOARING MELODY UP TO C7) ---
+          // "Our fi-nest gifts we bring, pa rum pum pum pum" (D6 E6 F6 G6 G6 G6 A6 G6 F6 E6 D6)
+          { beat: 25.0, dur: 0.5, note: 'D6', lyric: 'Our',  phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 25.5, dur: 0.5, note: 'E6', lyric: 'fi-',  phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 26.0, dur: 1.0, note: 'F6', lyric: 'nest', phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 26.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 27.0, dur: 1.0, note: 'G6', lyric: 'gifts',phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 27.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 28.0, dur: 1.0, note: 'G6', lyric: 'we',   phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 29.0, dur: 1.0, note: 'G6', lyric: 'bring,',phrase:'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 29.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 29.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 30.0, dur: 0.5, note: 'A6', lyric: 'pa',   phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 30.5, dur: 0.5, note: 'G6', lyric: 'rum',  phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 31.0, dur: 0.5, note: 'F6', lyric: 'pum',  phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 31.5, dur: 0.5, note: 'E6', lyric: 'pum',  phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 32.0, dur: 1.5, note: 'D6', lyric: 'pum',  phrase: 'Our fi-nest gifts we bring, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 32.0, dur: 1.5, note: 'G6', harmony: true },
+
+          // "To lay be-fore the King, pa rum pum pum pum" (D6 E6 F6 G6 G6 G6 A6 B6 C7 B6 A6 G6)
+          { beat: 34.0, dur: 0.5, note: 'D6', lyric: 'To',   phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 34.5, dur: 0.5, note: 'E6', lyric: 'lay',  phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 35.0, dur: 1.0, note: 'F6', lyric: 'be-',  phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 35.0, dur: 1.0, note: 'D6', harmony: true },
+          { beat: 36.0, dur: 1.0, note: 'G6', lyric: 'fore', phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 36.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 37.0, dur: 1.0, note: 'G6', lyric: 'the',  phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 38.0, dur: 1.0, note: 'G6', lyric: 'King,',phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 38.0, dur: 1.0, note: 'E6', harmony: true },
+          { beat: 39.0, dur: 0.5, note: 'A6', lyric: 'pa',   phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 39.5, dur: 0.5, note: 'B6', lyric: 'rum',  phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 40.0, dur: 0.5, note: 'C7', lyric: 'pum',  phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 40.0, dur: 0.5, note: 'E6', harmony: true },
+          { beat: 40.5, dur: 0.5, note: 'B6', lyric: 'pum',  phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 41.0, dur: 1.0, note: 'A6', lyric: 'pum,', phrase: 'To lay be-fore the King, pa rum pum pum pum', section: 'Verse 2' },
+          { beat: 41.0, dur: 1.0, note: 'F6', harmony: true },
+          { beat: 42.0, dur: 1.5, note: 'G6', lyric: 'rum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 42.0, dur: 1.5, note: 'E6', harmony: true },
+          { beat: 42.0, dur: 1.5, note: 'C6', harmony: true },
+
+          // "pum pum pum, rum pum pum pum"
+          { beat: 43.5, dur: 0.5, note: 'A6', lyric: 'pum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 44.0, dur: 0.5, note: 'G6', lyric: 'pum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 44.5, dur: 0.5, note: 'F6', lyric: 'pum,', phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 45.0, dur: 1.0, note: 'E6', lyric: 'rum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 45.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 46.0, dur: 0.5, note: 'F6', lyric: 'pum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 46.5, dur: 0.5, note: 'E6', lyric: 'pum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 47.0, dur: 1.5, note: 'D6', lyric: 'pum',  phrase: 'rum pum pum pum, rum pum pum pum', section: 'Verse 2' },
+          { beat: 47.0, dur: 1.5, note: 'G6', harmony: true },
+
+          // --- FINALE ---
+          // "So to ho-nor Him, pa rum pum pum pum" (C6 D6 E6 E6 E6 F6 E6 F6 E6)
+          { beat: 49.0, dur: 1.0, note: 'C6', lyric: 'So',   phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 50.0, dur: 1.0, note: 'D6', lyric: 'to',   phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 51.0, dur: 1.0, note: 'E6', lyric: 'ho-',  phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 51.0, dur: 1.0, note: 'C6', harmony: true },
+          { beat: 52.0, dur: 1.0, note: 'E6', lyric: 'nor',  phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 53.0, dur: 1.0, note: 'E6', lyric: 'Him,', phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 53.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 54.0, dur: 0.5, note: 'E6', lyric: 'pa',   phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 54.5, dur: 0.5, note: 'F6', lyric: 'rum',  phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 55.0, dur: 0.5, note: 'E6', lyric: 'pum',  phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 55.5, dur: 0.5, note: 'F6', lyric: 'pum',  phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 56.0, dur: 1.5, note: 'E6', lyric: 'pum',  phrase: 'So to ho-nor Him, pa rum pum pum pum', section: 'Finale' },
+          { beat: 56.0, dur: 1.5, note: 'C6', harmony: true },
+
+          // "When we come! (Final C Major Chord)"
+          { beat: 58.0, dur: 1.0, note: 'D6', lyric: 'When', phrase: 'When we come!', section: 'Finale' },
+          { beat: 58.0, dur: 1.0, note: 'G6', harmony: true },
+          { beat: 59.0, dur: 1.0, note: 'D6', lyric: 'we',   phrase: 'When we come!', section: 'Finale' },
+          { beat: 59.0, dur: 1.0, note: 'B6', harmony: true },
+          { beat: 60.0, dur: 4.0, note: 'C6', lyric: 'come!',phrase: 'When we come!', section: 'Finale' },
+          { beat: 60.0, dur: 4.0, note: 'E6', harmony: true },
+          { beat: 60.0, dur: 4.0, note: 'G6', harmony: true },
+          { beat: 60.0, dur: 4.0, note: 'C7', harmony: true }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 3. WEB AUDIO API HANDBELL SYNTHESIZER & METRONOME
+     * ============================================================================
+     */
+    class BellAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.55;
+          this.masterGain.connect(this.ctx.destination);
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      /**
+       * Synthesizes a realistic shimmering metallic handbell tone using additive harmonics
+       */
+      playBell(freq, duration = 1.4, when = 0) {
+        this.init();
+        const now = when || this.ctx.currentTime;
+
+        // Fundamental + classic bell overtones (hum, prime, tierce, quint, nominal)
+        const partials = [
+          { ratio: 1.0,   amp: 0.55, decay: duration },
+          { ratio: 2.0,   amp: 0.25, decay: duration * 0.7 },
+          { ratio: 2.4,   amp: 0.12, decay: duration * 0.45 }, // Minor third shimmer
+          { ratio: 3.0,   amp: 0.14, decay: duration * 0.4 },
+          { ratio: 4.2,   amp: 0.08, decay: duration * 0.25 }  // Bright clapper strike transient
+        ];
+
+        partials.forEach(p => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq * p.ratio, now);
+
+          // Crisp clapper attack, smooth exponential ring-out
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(p.amp, now + 0.008);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(0.15, p.decay));
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(now);
+          osc.stop(now + Math.max(0.2, p.decay) + 0.05);
+        });
+      }
+
+      /**
+       * Crisp woodblock / metronome click for count-in and beat keeping
+       */
+      playClick(isDownbeat = false) {
+        this.init();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isDownbeat ? 1200 : 850, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.045);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(isDownbeat ? 0.35 : 0.2, now + 0.003);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(this.masterGain);
+
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+    }
+
+    const audioEngine = new BellAudioEngine();
+
+    /**
+     * ============================================================================
+     * 4. APPLICATION STATE & TIMING ENGINE
+     * ============================================================================
+     */
+    const state = {
+      song: SONGS[0],
+      isPlaying: false,
+      harmonyMode: false,       // false = Melody Only, true = Harmony (Chords & Duets)
+      tempoMultiplier: 1.0,     // 0.50 to 1.25
+      synthEnabled: true,
+      metronomeEnabled: false,
+      countInEnabled: true,
+
+      // Playback position tracked in beats (negative beats = count-in, e.g. -4 to 0)
+      currentBeat: -4.0,
+      lastFrameTime: null,
+      lastWholeBeat: null,
+
+      // Visual hit feedback per lane (timestamp of last hit)
+      laneFlash: new Array(8).fill(0),
+      particles: [],
+
+      // Track which notes have already triggered during current playback pass
+      triggeredNotes: new Set()
+    };
+
+    // Helper: returns active notes filtered by Melody vs Harmony mode
+    function getActiveSongNotes(song = state.song) {
+      return state.harmonyMode
+        ? song.notes
+        : song.notes.filter(n => !n.harmony);
+    }
+
+    // Precompute song end beat
+    function getSongTotalBeats(song) {
+      const notes = getActiveSongNotes(song);
+      if (!notes.length) return 16;
+      const last = notes[notes.length - 1];
+      return Math.ceil((last.beat + last.dur) / 4) * 4;
+    }
+
+    /**
+     * ============================================================================
+     * 5. DOM REFERENCES & UI INITIALIZATION
+     * ============================================================================
+     */
+    const canvas = document.getElementById('highwayCanvas');
+    const ctx = canvas.getContext('2d');
+    const canvasWrapper = document.getElementById('canvasWrapper');
+    const bellBar = document.getElementById('bellBar');
+
+    const songSelect = document.getElementById('songSelect');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const playPauseLabel = document.getElementById('playPauseLabel');
+    const restartBtn = document.getElementById('restartBtn');
+
+    const tempoSlider = document.getElementById('tempoSlider');
+    const tempoDisplay = document.getElementById('tempoDisplay');
+    const harmonyToggleBtn = document.getElementById('harmonyToggleBtn');
+    const harmonyDot = document.getElementById('harmonyDot');
+    const harmonyLabel = document.getElementById('harmonyLabel');
+    const synthToggleBtn = document.getElementById('synthToggleBtn');
+    const synthDot = document.getElementById('synthDot');
+    const synthLabel = document.getElementById('synthLabel');
+    const metroToggleBtn = document.getElementById('metroToggleBtn');
+    const metroDot = document.getElementById('metroDot');
+    const countInToggleBtn = document.getElementById('countInToggleBtn');
+    const countInDot = document.getElementById('countInDot');
+
+    const sectionBadge = document.getElementById('sectionBadge');
+    const lyricLineDisplay = document.getElementById('lyricLineDisplay');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const progressBarContainer = document.getElementById('progressBarContainer');
+    const progressBarFill = document.getElementById('progressBarFill');
+
+    const overlayBanner = document.getElementById('overlayBanner');
+    const overlayTitle = document.getElementById('overlayTitle');
+    const overlaySubtitle = document.getElementById('overlaySubtitle');
+
+    // Populate Song Selector
+    SONGS.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = s.id;
+      opt.textContent = `🎄 ${s.title}`;
+      songSelect.appendChild(opt);
+    });
+
+    // Build 8 Interactive Bell Buttons at Bottom
+    const bellButtonEls = [];
+    BELLS.forEach(bell => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'bell-pad relative flex flex-col items-center justify-center py-2.5 sm:py-3.5 rounded-2xl border-2 shadow-lg cursor-pointer focus:outline-none';
+      btn.style.backgroundColor = bell.dark;
+      btn.style.borderColor = bell.color;
+      btn.style.boxShadow = `0 6px 20px -4px ${bell.glow}`;
+
+      const labelColor = bell.textDark ? 'text-slate-950' : 'text-white';
+      const badgeStyle = bell.textDark
+        ? 'bg-slate-900/85 text-white'
+        : 'bg-black/35 text-white/85';
+
+      btn.innerHTML = `
+        <span class="text-base sm:text-xl font-black ${labelColor} tracking-tight leading-none">${bell.label}</span>
+        <span class="mt-1 text-[10px] sm:text-xs font-bold px-1.5 py-0.5 rounded ${badgeStyle}">Key ${bell.key}</span>
+      `;
+
+      const triggerManualRing = (e) => {
+        e.preventDefault();
+        ringBell(bell.index, true, true);
+      };
+
+      btn.addEventListener('mousedown', triggerManualRing);
+      btn.addEventListener('touchstart', triggerManualRing, { passive: false });
+
+      bellBar.appendChild(btn);
+      bellButtonEls.push(btn);
+    });
+
+    /**
+     * Ring a bell visually and optionally audibly
+     */
+    function ringBell(laneIndex, playSound = true, spawnBurst = true) {
+      const bell = BELLS[laneIndex];
+      if (!bell) return;
+
+      state.laneFlash[laneIndex] = performance.now();
+
+      // Highlight bottom button briefly
+      const btn = bellButtonEls[laneIndex];
+      if (btn) {
+        btn.classList.add('ringing');
+        clearTimeout(btn._ringTimer);
+        btn._ringTimer = setTimeout(() => btn.classList.remove('ringing'), 140);
+      }
+
+      if (playSound) {
+        audioEngine.playBell(bell.freq, 1.35);
+      }
+
+      if (spawnBurst) {
+        spawnHitParticles(laneIndex);
+      }
+    }
+
+    /**
+     * Spawn celebratory sparks at the hit line when a note strikes
+     */
+    function spawnHitParticles(laneIndex) {
+      const bell = BELLS[laneIndex];
+      const geom = getHighwayGeometry();
+      const laneCenterX = getLaneXAtProgress(laneIndex, 1.0, geom);
+      const y = geom.hitY;
+
+      for (let i = 0; i < 12; i++) {
+        const angle = -Math.PI * Math.random();
+        const speed = 1.5 + Math.random() * 4.5;
+        state.particles.push({
+          x: laneCenterX + (Math.random() - 0.5) * 24,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.2,
+          radius: 2 + Math.random() * 3,
+          color: i % 2 === 0 ? bell.light : bell.color,
+          alpha: 1.0
+        });
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 6. PLAYBACK CONTROLS & EVENT LISTENERS
+     * ============================================================================
+     */
+    function updatePlayButtonUI() {
+      if (state.isPlaying) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        playPauseLabel.textContent = 'Pause';
+        playPauseBtn.classList.remove('bg-emerald-500', 'hover:bg-emerald-400');
+        playPauseBtn.classList.add('bg-amber-400', 'hover:bg-amber-300');
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        playPauseLabel.textContent = 'Play';
+        playPauseBtn.classList.remove('bg-amber-400', 'hover:bg-amber-300');
+        playPauseBtn.classList.add('bg-emerald-500', 'hover:bg-emerald-400');
+      }
+    }
+
+    function togglePlayPause() {
+      audioEngine.init();
+      const totalBeats = getSongTotalBeats(state.song);
+
+      // If at the end of song, restart from beginning
+      if (!state.isPlaying && state.currentBeat >= totalBeats) {
+        resetSongPosition();
+      }
+
+      state.isPlaying = !state.isPlaying;
+      state.lastFrameTime = performance.now();
+      state.lastWholeBeat = Math.floor(state.currentBeat) - 1;
+      updatePlayButtonUI();
+    }
+
+    function resetSongPosition() {
+      state.currentBeat = state.countInEnabled ? -4.0 : -0.25;
+      state.triggeredNotes.clear();
+      state.lastWholeBeat = Math.floor(state.currentBeat) - 1;
+      overlayBanner.classList.add('hidden');
+      updateHUD();
+    }
+
+    playPauseBtn.addEventListener('click', togglePlayPause);
+
+    restartBtn.addEventListener('click', () => {
+      audioEngine.init();
+      resetSongPosition();
+      if (!state.isPlaying) {
+        state.isPlaying = true;
+        state.lastFrameTime = performance.now();
+        updatePlayButtonUI();
+      }
+    });
+
+    songSelect.addEventListener('change', (e) => {
+      const selected = SONGS.find(s => s.id === e.target.value);
+      if (selected) {
+        state.song = selected;
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        resetSongPosition();
+        updateTempoLabel();
+      }
+    });
+
+    function updateTempoLabel() {
+      const pct = Math.round(state.tempoMultiplier * 100);
+      const effBpm = Math.round(state.song.bpm * state.tempoMultiplier);
+      tempoDisplay.textContent = `${pct}% (${effBpm})`;
+    }
+
+    tempoSlider.addEventListener('input', (e) => {
+      state.tempoMultiplier = parseInt(e.target.value, 10) / 100;
+      updateTempoLabel();
+      updateHUD();
+    });
+
+    harmonyToggleBtn.addEventListener('click', () => {
+      state.harmonyMode = !state.harmonyMode;
+      if (state.harmonyMode) {
+        harmonyToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-500/40 font-semibold text-xs transition cursor-pointer';
+        harmonyDot.className = 'w-2 h-2 rounded-full bg-rose-400 shadow-[0_0_8px_#fb7185]';
+        harmonyLabel.textContent = 'Mode: Harmony';
+      } else {
+        harmonyToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition cursor-pointer';
+        harmonyDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        harmonyLabel.textContent = 'Mode: Melody';
+      }
+      // Sync triggeredNotes so toggling mid-song doesn't re-trigger already passed harmony notes
+      state.triggeredNotes.clear();
+      getActiveSongNotes().forEach((n, idx) => {
+        if (n.beat < state.currentBeat - 0.05) {
+          state.triggeredNotes.add(idx);
+        }
+      });
+    });
+
+    synthToggleBtn.addEventListener('click', () => {
+      state.synthEnabled = !state.synthEnabled;
+      if (state.synthEnabled) {
+        synthToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 font-semibold text-xs transition cursor-pointer';
+        synthDot.className = 'w-2 h-2 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]';
+        synthLabel.textContent = 'Bell Audio: ON';
+      } else {
+        synthToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 font-semibold text-xs transition cursor-pointer';
+        synthDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        synthLabel.textContent = 'Bell Audio: MUTE';
+      }
+    });
+
+    metroToggleBtn.addEventListener('click', () => {
+      state.metronomeEnabled = !state.metronomeEnabled;
+      if (state.metronomeEnabled) {
+        metroToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 text-violet-300 border border-violet-500/40 font-semibold text-xs transition cursor-pointer';
+        metroDot.className = 'w-2 h-2 rounded-full bg-violet-400 shadow-[0_0_8px_#a78bfa]';
+      } else {
+        metroToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition cursor-pointer';
+        metroDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      }
+    });
+
+    countInToggleBtn.addEventListener('click', () => {
+      state.countInEnabled = !state.countInEnabled;
+      if (state.countInEnabled) {
+        countInToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 font-semibold text-xs transition cursor-pointer';
+        countInDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else {
+        countInToggleBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 border border-slate-700 font-semibold text-xs transition cursor-pointer';
+        countInDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      }
+      if (!state.isPlaying && state.currentBeat <= 0) {
+        resetSongPosition();
+      }
+    });
+
+    // Seek bar interaction
+    progressBarContainer.addEventListener('click', (e) => {
+      const rect = progressBarContainer.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const totalBeats = getSongTotalBeats(state.song);
+      state.currentBeat = ratio * totalBeats;
+      state.triggeredNotes.clear();
+      // Mark earlier notes as triggered so seeking doesn't blast a chord
+      getActiveSongNotes().forEach((n, idx) => {
+        if (n.beat < state.currentBeat - 0.05) {
+          state.triggeredNotes.add(idx);
+        }
+      });
+      state.lastWholeBeat = Math.floor(state.currentBeat);
+      overlayBanner.classList.add('hidden');
+      updateHUD();
+    });
+
+    // Keyboard shortcuts: Keys 1-8 ring bells, Space toggles play/pause
+    window.addEventListener('keydown', (e) => {
+      if (e.repeat) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        togglePlayPause();
+        return;
+      }
+      const num = parseInt(e.key, 10);
+      if (num >= 1 && num <= 8) {
+        ringBell(num - 1, true, true);
+      }
+    });
+
+    /**
+     * ============================================================================
+     * 7. NOTE HIGHWAY PERSPECTIVE GEOMETRY & RENDERING (60 FPS CANVAS)
+     * ============================================================================
+     */
+    function resizeCanvas() {
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvasWrapper.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    /**
+     * Computes perspective trapezoid dimensions for the Rock Band style Note Highway.
+     * t = 0 is the top horizon, t = 1 is the Hit Line near the bottom.
+     */
+    function getHighwayGeometry() {
+      const rect = canvasWrapper.getBoundingClientRect();
+      const w = rect.width;
+      const h = rect.height;
+
+      const topY = Math.max(14, h * 0.04);
+      const hitY = h - Math.max(46, h * 0.11);
+      const bottomY = h;
+
+      // Subtle perspective taper (wide at bottom to match 8-bell bar, slightly narrower at top)
+      const bottomWidth = w;
+      const topWidth = w * (w < 640 ? 0.78 : 0.68);
+
+      return { w, h, topY, hitY, bottomY, topWidth, bottomWidth };
+    }
+
+    // Perspective curve maps linear beat progress [0..1] to screen Y [topY..hitY]
+    function progressToY(p, geom) {
+      // Slight perspective foreshortening so notes accelerate naturally as they approach
+      const curved = Math.pow(p, 1.18);
+      return geom.topY + curved * (geom.hitY - geom.topY);
+    }
+
+    function getHighwaySpanAtY(y, geom) {
+      const ratio = Math.max(0, Math.min(1.15, (y - geom.topY) / (geom.hitY - geom.topY)));
+      const spanW = geom.topWidth + (geom.bottomWidth - geom.topWidth) * ratio;
+      const leftX = (geom.w - spanW) / 2;
+      return { leftX, spanW, laneW: spanW / 8 };
+    }
+
+    function getLaneXAtProgress(laneIndex, p, geom) {
+      const y = progressToY(p, geom);
+      const { leftX, laneW } = getHighwaySpanAtY(y, geom);
+      return leftX + (laneIndex + 0.5) * laneW;
+    }
+
+    function drawRoundedRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    /**
+     * Updates HUD lyric banner, section badge, and progress bar
+     */
+    function updateHUD() {
+      const totalBeats = getSongTotalBeats(state.song);
+      const clampedBeat = Math.max(0, Math.min(totalBeats, state.currentBeat));
+      const pct = (clampedBeat / totalBeats) * 100;
+      progressBarFill.style.width = `${pct}%`;
+
+      // Format time readout
+      const effectiveBpm = state.song.bpm * state.tempoMultiplier;
+      const curSec = Math.floor((clampedBeat / effectiveBpm) * 60);
+      const totSec = Math.floor((totalBeats / effectiveBpm) * 60);
+      const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      timeDisplay.textContent = `${fmt(curSec)} / ${fmt(totSec)}`;
+
+      // Find current or upcoming lyric phrase
+      const activeNotes = getActiveSongNotes();
+      if (state.currentBeat < 0) {
+        sectionBadge.textContent = 'Count-In';
+        lyricLineDisplay.textContent = activeNotes[0]?.phrase || 'Get Ready!';
+      } else {
+        let activeNote = activeNotes[0];
+        for (let i = 0; i < activeNotes.length; i++) {
+          if (activeNotes[i].beat <= state.currentBeat + 0.25) {
+            activeNote = activeNotes[i];
+          } else {
+            break;
+          }
+        }
+        if (activeNote) {
+          sectionBadge.textContent = activeNote.section;
+          lyricLineDisplay.textContent = activeNote.phrase;
+        }
+      }
+    }
+
+    /**
+     * Main Simulation & Rendering Loop
+     */
+    function updateAndRender(now) {
+      const geom = getHighwayGeometry();
+      const totalBeats = getSongTotalBeats(state.song);
+      const activeNotes = getActiveSongNotes();
+
+      // How many beats are visible on the highway at once (lookahead window)
+      const visibleBeats = 6.0;
+
+      // 1. ADVANCE CLOCK IF PLAYING
+      if (state.isPlaying && state.lastFrameTime !== null) {
+        const dtSec = Math.min(0.1, (now - state.lastFrameTime) / 1000);
+        const beatsPerSec = (state.song.bpm * state.tempoMultiplier) / 60;
+        const prevBeat = state.currentBeat;
+        state.currentBeat += dtSec * beatsPerSec;
+
+        // Check integer beat crossings (for count-in & metronome)
+        const currentWhole = Math.floor(state.currentBeat);
+        if (currentWhole > state.lastWholeBeat) {
+          state.lastWholeBeat = currentWhole;
+
+          if (currentWhole < 0) {
+            // Count-in visual & click
+            const countNum = Math.abs(currentWhole); // 4, 3, 2, 1
+            overlayBanner.classList.remove('hidden');
+            overlayTitle.textContent = String(countNum);
+            overlaySubtitle.textContent = 'Get Your Bells Ready!';
+            audioEngine.playClick(countNum === 4);
+          } else {
+            overlayBanner.classList.add('hidden');
+            if (state.metronomeEnabled && currentWhole < totalBeats) {
+              audioEngine.playClick(currentWhole % state.song.beatsPerMeasure === 0);
+            }
+          }
+        }
+
+        // Check note hits crossing state.currentBeat
+        activeNotes.forEach((noteObj, idx) => {
+          if (!state.triggeredNotes.has(idx) && noteObj.beat <= state.currentBeat && noteObj.beat >= prevBeat - 0.5) {
+            state.triggeredNotes.add(idx);
+            const laneIdx = NOTE_TO_INDEX[noteObj.note];
+            if (laneIdx !== undefined) {
+              ringBell(laneIdx, state.synthEnabled, true);
+            }
+          }
+        });
+
+        // End of song handling
+        if (state.currentBeat >= totalBeats) {
+          state.currentBeat = totalBeats;
+          state.isPlaying = false;
+          updatePlayButtonUI();
+          overlayBanner.classList.remove('hidden');
+          overlayTitle.textContent = '🎄 Great Job! 🔔';
+          overlaySubtitle.textContent = 'Press Restart or Play to ring again';
+        }
+
+        updateHUD();
+      }
+      state.lastFrameTime = now;
+
+      // 2. CLEAR CANVAS & DRAW HIGHWAY DECK
+      ctx.clearRect(0, 0, geom.w, geom.h);
+
+      const topSpan = getHighwaySpanAtY(geom.topY, geom);
+      const botSpan = getHighwaySpanAtY(geom.bottomY, geom);
+
+      // Highway surface trapezoid gradient
+      const deckGrad = ctx.createLinearGradient(0, geom.topY, 0, geom.bottomY);
+      deckGrad.addColorStop(0, 'rgba(15, 23, 42, 0.45)');
+      deckGrad.addColorStop(0.25, 'rgba(15, 23, 42, 0.92)');
+      deckGrad.addColorStop(1, 'rgba(2, 6, 23, 0.98)');
+
+      ctx.beginPath();
+      ctx.moveTo(topSpan.leftX, geom.topY);
+      ctx.lineTo(topSpan.leftX + topSpan.spanW, geom.topY);
+      ctx.lineTo(botSpan.leftX + botSpan.spanW, geom.bottomY);
+      ctx.lineTo(botSpan.leftX, geom.bottomY);
+      ctx.closePath();
+      ctx.fillStyle = deckGrad;
+      ctx.fill();
+
+      // 3. DRAW 8 COLOR-TINTED LANES & ACTIVE HIT GLOWS
+      for (let i = 0; i < 8; i++) {
+        const bell = BELLS[i];
+        const xTopL = topSpan.leftX + i * topSpan.laneW;
+        const xTopR = xTopL + topSpan.laneW;
+        const xBotL = botSpan.leftX + i * botSpan.laneW;
+        const xBotR = xBotL + botSpan.laneW;
+
+        const timeSinceFlash = now - state.laneFlash[i];
+        const flashIntensity = Math.max(0, 1 - timeSinceFlash / 320);
+
+        // Subtle lane tint + hit flash beam
+        const laneGrad = ctx.createLinearGradient(0, geom.topY, 0, geom.hitY);
+        laneGrad.addColorStop(0, 'rgba(0,0,0,0)');
+        laneGrad.addColorStop(1, flashIntensity > 0
+          ? hexToRgba(bell.color, 0.12 + flashIntensity * 0.35)
+          : hexToRgba(bell.color, 0.05)
+        );
+
+        ctx.beginPath();
+        ctx.moveTo(xTopL, geom.topY);
+        ctx.lineTo(xTopR, geom.topY);
+        ctx.lineTo(xBotR, geom.bottomY);
+        ctx.lineTo(xBotL, geom.bottomY);
+        ctx.closePath();
+        ctx.fillStyle = laneGrad;
+        ctx.fill();
+
+        // Lane divider line
+        ctx.beginPath();
+        ctx.moveTo(xTopL, geom.topY);
+        ctx.lineTo(xBotL, geom.bottomY);
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        if (i === 7) {
+          ctx.beginPath();
+          ctx.moveTo(xTopR, geom.topY);
+          ctx.lineTo(xBotR, geom.bottomY);
+          ctx.stroke();
+        }
+      }
+
+      // 4. DRAW MEASURE & BEAT GRID LINES SCROLLING DOWN HIGHWAY
+      const firstGridBeat = Math.max(0, Math.floor(state.currentBeat - 1));
+      const lastGridBeat = Math.min(totalBeats, Math.ceil(state.currentBeat + visibleBeats));
+
+      for (let b = firstGridBeat; b <= lastGridBeat; b++) {
+        const beatsAway = b - state.currentBeat;
+        const p = 1 - (beatsAway / visibleBeats);
+        if (p < 0 || p > 1.08) continue;
+
+        const y = progressToY(p, geom);
+        const span = getHighwaySpanAtY(y, geom);
+        const isMeasureLine = (b % state.song.beatsPerMeasure === 0);
+
+        ctx.beginPath();
+        ctx.moveTo(span.leftX, y);
+        ctx.lineTo(span.leftX + span.spanW, y);
+        ctx.strokeStyle = isMeasureLine
+          ? 'rgba(226, 232, 240, 0.32)'
+          : 'rgba(148, 163, 184, 0.12)';
+        ctx.lineWidth = isMeasureLine ? 2 : 1;
+        ctx.stroke();
+      }
+
+      // 5. DRAW HIT LINE / STRIKE TARGETS NEAR BOTTOM
+      const hitSpan = getHighwaySpanAtY(geom.hitY, geom);
+
+      // Glowing horizontal strike bar
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(hitSpan.leftX, geom.hitY);
+      ctx.lineTo(hitSpan.leftX + hitSpan.spanW, geom.hitY);
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.8)';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.restore();
+
+      // Target receptor rings for each of the 8 bells on the Hit Line
+      for (let i = 0; i < 8; i++) {
+        const bell = BELLS[i];
+        const cx = hitSpan.leftX + (i + 0.5) * hitSpan.laneW;
+        const padW = hitSpan.laneW * 0.78;
+        const padH = Math.max(24, geom.h * 0.048);
+
+        const timeSinceFlash = now - state.laneFlash[i];
+        const flashIntensity = Math.max(0, 1 - timeSinceFlash / 260);
+
+        ctx.save();
+        drawRoundedRect(ctx, cx - padW / 2, geom.hitY - padH / 2, padW, padH, 10);
+        ctx.fillStyle = flashIntensity > 0
+          ? hexToRgba(bell.color, 0.35 + flashIntensity * 0.55)
+          : 'rgba(15, 23, 42, 0.88)';
+        ctx.fill();
+
+        ctx.lineWidth = flashIntensity > 0 ? 3.5 : 2.2;
+        ctx.strokeStyle = flashIntensity > 0 ? '#ffffff' : bell.color;
+        if (flashIntensity > 0) {
+          ctx.shadowColor = bell.color;
+          ctx.shadowBlur = 18;
+        }
+        ctx.stroke();
+
+        // Subtle note label inside receptor
+        ctx.fillStyle = flashIntensity > 0
+          ? (bell.textDark ? '#0f172a' : '#ffffff')
+          : hexToRgba(bell.light, 0.8);
+        ctx.font = `800 ${Math.max(11, Math.min(15, Math.floor(padW * 0.24)))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bell.label, cx, geom.hitY);
+        ctx.restore();
+      }
+
+      // 6. DRAW CHORD CONNECTOR BARS (In Harmony Mode when multiple bells hit together)
+      if (state.harmonyMode) {
+        const beatGroups = new Map();
+        activeNotes.forEach(noteObj => {
+          const beatsUntilHit = noteObj.beat - state.currentBeat;
+          if (beatsUntilHit > visibleBeats || beatsUntilHit < -0.25) return;
+          const laneIdx = NOTE_TO_INDEX[noteObj.note];
+          if (laneIdx === undefined) return;
+          const key = noteObj.beat.toFixed(3);
+          if (!beatGroups.has(key)) {
+            beatGroups.set(key, { beat: noteObj.beat, lanes: [] });
+          }
+          beatGroups.get(key).lanes.push(laneIdx);
+        });
+
+        beatGroups.forEach(group => {
+          if (group.lanes.length < 2) return;
+          const minLane = Math.min(...group.lanes);
+          const maxLane = Math.max(...group.lanes);
+          const beatsUntilHit = group.beat - state.currentBeat;
+          const headP = Math.max(0, Math.min(1.06, 1 - (beatsUntilHit / visibleBeats)));
+          const drawY = Math.min(geom.hitY, progressToY(headP, geom));
+          const span = getHighwaySpanAtY(drawY, geom);
+
+          const x1 = span.leftX + (minLane + 0.5) * span.laneW;
+          const x2 = span.leftX + (maxLane + 0.5) * span.laneW;
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(x1, drawY);
+          ctx.lineTo(x2, drawY);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+          ctx.lineWidth = Math.max(4, span.laneW * 0.11);
+          ctx.lineCap = 'round';
+          ctx.shadowColor = 'rgba(255, 255, 255, 0.75)';
+          ctx.shadowBlur = 10;
+          ctx.stroke();
+          ctx.restore();
+        });
+      }
+
+      // 7. DRAW FALLING NOTES & SUSTAIN TAILS
+      // Iterate backwards so notes closer to the hit line draw on top
+      for (let i = activeNotes.length - 1; i >= 0; i--) {
+        const noteObj = activeNotes[i];
+        const laneIdx = NOTE_TO_INDEX[noteObj.note];
+        if (laneIdx === undefined) continue;
+
+        const beatsUntilHit = noteObj.beat - state.currentBeat;
+        const tailEndBeatsUntilHit = (noteObj.beat + noteObj.dur) - state.currentBeat;
+
+        // Skip notes completely above the highway or well past the hit line
+        if (beatsUntilHit > visibleBeats || tailEndBeatsUntilHit < -0.35) continue;
+
+        const bell = BELLS[laneIdx];
+        const headP = Math.max(0, Math.min(1.06, 1 - (beatsUntilHit / visibleBeats)));
+        const tailP = Math.max(0, Math.min(1.0, 1 - (tailEndBeatsUntilHit / visibleBeats)));
+
+        const headY = progressToY(headP, geom);
+        const tailY = progressToY(tailP, geom);
+
+        const headSpan = getHighwaySpanAtY(headY, geom);
+        const tailSpan = getHighwaySpanAtY(tailY, geom);
+
+        const headCX = headSpan.leftX + (laneIdx + 0.5) * headSpan.laneW;
+        const tailCX = tailSpan.leftX + (laneIdx + 0.5) * tailSpan.laneW;
+
+        // Draw Sustain Tail Ribbon for notes longer than half a beat
+        if (noteObj.dur > 0.6 && headY - tailY > 8) {
+          const headTailW = headSpan.laneW * 0.28;
+          const topTailW = tailSpan.laneW * 0.28;
+
+          ctx.beginPath();
+          ctx.moveTo(tailCX - topTailW / 2, tailY);
+          ctx.lineTo(tailCX + topTailW / 2, tailY);
+          ctx.lineTo(headCX + headTailW / 2, headY);
+          ctx.lineTo(headCX - headTailW / 2, headY);
+          ctx.closePath();
+          ctx.fillStyle = hexToRgba(bell.color, 0.42);
+          ctx.fill();
+        }
+
+        // Draw Note Gem / Block (clamp at hitY briefly while sustaining)
+        if (beatsUntilHit >= -0.25) {
+          const drawY = Math.min(geom.hitY, headY);
+          const drawSpan = getHighwaySpanAtY(drawY, geom);
+          const drawCX = drawSpan.leftX + (laneIdx + 0.5) * drawSpan.laneW;
+
+          const gemW = drawSpan.laneW * 0.80;
+          const gemH = Math.max(26, drawSpan.laneW * 0.44);
+
+          ctx.save();
+          // Outer glow
+          ctx.shadowColor = bell.color;
+          ctx.shadowBlur = beatsUntilHit <= 0.15 ? 20 : 10;
+
+          // Main colored pill
+          drawRoundedRect(ctx, drawCX - gemW / 2, drawY - gemH / 2, gemW, gemH, 11);
+          const gemGrad = ctx.createLinearGradient(0, drawY - gemH / 2, 0, drawY + gemH / 2);
+          gemGrad.addColorStop(0, bell.light);
+          gemGrad.addColorStop(0.25, bell.color);
+          gemGrad.addColorStop(1, bell.dark);
+          ctx.fillStyle = gemGrad;
+          ctx.fill();
+
+          // Crisp rim (high-contrast slate rim for white C7 gem)
+          ctx.lineWidth = bell.textDark ? 2.5 : 2;
+          ctx.strokeStyle = bell.textDark ? '#334155' : '#ffffff';
+          ctx.stroke();
+          ctx.restore();
+
+          // Note Name inside gem (dark slate text on white C7 bell, crisp white on others)
+          const noteFontSize = Math.max(12, Math.min(18, Math.floor(gemW * 0.26)));
+          ctx.fillStyle = bell.textDark ? '#0f172a' : '#ffffff';
+          ctx.font = `900 ${noteFontSize}px Inter, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(bell.label, drawCX, drawY + 1);
+
+          // Lyric syllable pill right below or beside the note block
+          if (noteObj.lyric) {
+            const lyricFontSize = Math.max(10, Math.min(13, Math.floor(gemW * 0.19)));
+            ctx.font = `700 ${lyricFontSize}px Inter, sans-serif`;
+            const textW = ctx.measureText(noteObj.lyric).width + 10;
+            const badgeH = lyricFontSize + 5;
+            const badgeY = drawY + gemH / 2 + 3;
+
+            drawRoundedRect(ctx, drawCX - textW / 2, badgeY, textW, badgeH, 6);
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
+            ctx.fill();
+
+            ctx.fillStyle = '#fef08a';
+            ctx.fillText(noteObj.lyric, drawCX, badgeY + badgeH / 2 + 0.5);
+          }
+        }
+      }
+
+      // 7. UPDATE & DRAW CELEBRATORY SPARK PARTICLES
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vy += 0.18; // gentle gravity
+        pt.alpha -= 0.035;
+
+        if (pt.alpha <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = pt.alpha;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(updateAndRender);
+    }
+
+    function hexToRgba(hex, alpha) {
+      const clean = hex.replace('#', '');
+      const bigint = parseInt(clean, 16);
+      const r = (bigint >> 16) & 255;
+      const g = (bigint >> 8) & 255;
+      const b = bigint & 255;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    // Boot up canvas and initial HUD state
+    window.addEventListener('load', () => {
+      resizeCanvas();
+      resetSongPosition();
+      updateTempoLabel();
+      requestAnimationFrame(updateAndRender);
+    });
+  </script>
+</body>
+</html>
