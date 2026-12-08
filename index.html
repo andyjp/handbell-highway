@@ -118,6 +118,11 @@
           <span id="synthLabel">Bell Audio: ON</span>
         </button>
 
+        <div id="audioStatusBadge" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 text-slate-300 border border-slate-700 font-mono text-[11px]">
+          <span id="audioStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="audioStatusText">Audio: idle</span>
+        </div>
+
         <!-- Metronome Toggle -->
         <button id="metroToggleBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-semibold text-xs transition cursor-pointer" title="Toggle Beat Metronome Click">
           <span id="metroDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
@@ -955,6 +960,22 @@
 }
     ];
 
+    const audioStatusText = document.getElementById('audioStatusText');
+    const audioStatusDot = document.getElementById('audioStatusDot');
+
+    function updateAudioStatus(detail = '') {
+      if (!audioStatusText || !audioStatusDot) return;
+      const stateName = audioEngine?.ctx ? audioEngine.ctx.state : 'uninit';
+      audioStatusText.textContent = detail ? `Audio: ${stateName} (${detail})` : `Audio: ${stateName}`;
+
+      if (stateName === 'running') {
+        audioStatusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else if (stateName === 'suspended') {
+        audioStatusDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+      } else {
+        audioStatusDot.className = 'w-2 h-2 rounded-full bg-amber-400';
+      }
+    }    
     /**
      * ============================================================================
      * 3. WEB AUDIO API HANDBELL SYNTHESIZER & METRONOME
@@ -977,6 +998,7 @@
         if (this.ctx.state === 'suspended') {
           await this.ctx.resume();
         }
+        updateAudioStatus('ready')
       }
 
       /**
@@ -1162,12 +1184,13 @@
 
       bellBar.appendChild(btn);
       bellButtonEls.push(btn);
+      updateAudioStatus(`bell ${bell.label}`)
     });
 
     /**
      * Ring a bell visually and optionally audibly
      */
-    function ringBell(laneIndex, playSound = true, spawnBurst = true) {
+    async function ringBell(laneIndex, playSound = true, spawnBurst = true) {
       const bell = BELLS[laneIndex];
       if (!bell) return;
 
@@ -1182,7 +1205,7 @@
       }
 
       if (playSound) {
-        audioEngine.playBell(bell.freq, 1.35);
+        await audioEngine.playBell(bell.freq, 1.35);
       }
 
       if (spawnBurst) {
