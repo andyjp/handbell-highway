@@ -966,7 +966,7 @@
         this.masterGain = null;
       }
 
-      init() {
+      async init() {
         if (!this.ctx) {
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           this.ctx = new AudioContext();
@@ -975,15 +975,15 @@
           this.masterGain.connect(this.ctx.destination);
         }
         if (this.ctx.state === 'suspended') {
-          this.ctx.resume();
+          await this.ctx.resume();
         }
       }
 
       /**
        * Synthesizes a realistic shimmering metallic handbell tone using additive harmonics
        */
-      playBell(freq, duration = 1.4, when = 0) {
-        this.init();
+      async playBell(freq, duration = 1.4, when = 0) {
+        await this.init();
         const now = when || this.ctx.currentTime;
 
         // Fundamental + classic bell overtones (hum, prime, tierce, quint, nominal)
@@ -1018,8 +1018,8 @@
       /**
        * Crisp woodblock / metronome click for count-in and beat keeping
        */
-      playClick(isDownbeat = false) {
-        this.init();
+      async playClick(isDownbeat = false) {
+        await this.init();
         const now = this.ctx.currentTime;
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
@@ -1235,8 +1235,8 @@
       }
     }
 
-    function togglePlayPause() {
-      audioEngine.init();
+    async function togglePlayPause() {
+      await audioEngine.init();
       const totalBeats = getSongTotalBeats(state.song);
 
       // If at the end of song, restart from beginning
@@ -1260,8 +1260,8 @@
 
     playPauseBtn.addEventListener('click', togglePlayPause);
 
-    restartBtn.addEventListener('click', () => {
-      audioEngine.init();
+    restartBtn.addEventListener('click', async () => {
+      await audioEngine.init();
       resetSongPosition();
       if (!state.isPlaying) {
         state.isPlaying = true;
